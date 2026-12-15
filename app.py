@@ -1,0 +1,92 @@
+import toml
+from flask import Flask, render_template, request
+#from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_groq import ChatGroq
+from langchain.chains import LLMChain
+from langchain.prompts import PromptTemplate
+import os
+import re
+
+app = Flask(__name__)
+
+# Baca file secret.toml
+secrets = toml.load("ytta/secret.toml")
+api_key = secrets.get("LLM_API_KEY")
+
+llm_fundamental = ChatGroq(
+    api_key = api_key,
+    model="llama-3.3-70b-versatile",
+    temperature=0.7
+)
+
+prompt_template = PromptTemplate(
+    input_variables=['age', 'gender', 'weight', 'height', 'veg_or_nonveg', 'disease', 'region', 'allergics', 'foodtype'],
+    template=(
+        "Diet Recommendation System:\n"
+        "I want you to provide output in the following format using the input criteria:\n\n"
+        "Restaurants:\n"
+        "- name1\n- name2\n- name3\n- name4\n- name5\n- name6\n\n"
+        "Breakfast:\n"
+        "- item1\n- item2\n- item3\n- item4\n- item5\n- item6\n\n"
+        "Dinner:\n"
+        "- item1\n- item2\n- item3\n- item4\n- item5\n\n"
+        "Workouts:\n"
+        "- workout1\n- workout2\n- workout3\n- workout4\n- workout5\n- workout6\n\n"
+        "Criteria:\n"
+        "Age: {age}, Gender: {gender}, Weight: {weight} kg, Height: {height} ft, "
+        "Vegetarian: {veg_or_nonveg}, Disease: {disease}, Region: {region}, "
+        "Allergics: {allergics}, Food Preference: {foodtype}.\n"
+    )
+)
+
+@app.route('/')
+def index():
+    return render_template("index.html")
+
+@app.route('/recommend', methods = ['POST'])
+def recommend():
+    if request.method == "POST":
+        age = request.form['age']
+        gender = request.form['gender'],
+        weight = request.form['weight']
+        height = request.form['height']
+        veg_or_nonveg = request.form['veg_or_nonveg']
+        disease = request.form['disease']
+        region = request.form['region']
+        allergics = request.form['allergics']
+        foodtype = request.form['foodtype']
+
+        chain = LLMChain(llm = llm_fundamental, prompt = prompt_template)
+
+        input_data = {
+        'age': age,
+        'gender': gender,
+        'weight': weight,
+        'height': height,
+        'veg_or_nonveg': veg_or_nonveg,
+        'disease':disease,
+        'region': region,
+        'allergics': allergics,
+        'foodtype': foodtype
+        }
+
+        results = chain.run(input_data)
+
+        restaurant_names = re.findall(r'Restaurants:\s*(.*?)\n\n', results, re.DOTALL)
+        breakfast_names = re.findall(r'Breakfast:\s*(.*?)\n\n', results, re.DOTALL)
+        dinner_names = re.findall(r'Dinner:\s*(.*?)\n\n', results, re.DOTALL)
+        workout_names = re.findall(r'Workouts:\s*(.*?)\n\n', results, re.DOTALL)
+
+        def clean_list(block):
+            return [line.strip("- ")for line in block.strip().split("\n") if line.strip()]
+
+        restaurant_names = clean_list(restaurant_names[0]) if restaurant_names else []
+        breakfast_names = clean_list(breakfast_names[0]) if breakfast_names else []
+        dinner_names = clean_list(dinner_names[0]) if dinner_names else []
+        workout_names = clean_list(workout_names[0]) if workout_names else []
+
+        return render_template('result.html', restaurant_names = restaurant_names, breakfast_names=breakfast_names, dinner_names = dinner_names, workout_names=workout_names)
+    return  render_template("index.html")
+
+if __name__ == "__main__":
+    app.run(debug=True)
