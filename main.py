@@ -6,9 +6,11 @@ from langchain.prompts import PromptTemplate
 import os
 import re
 
-# Baca file secret.toml
-secrets = toml.load("ytta/secret.toml")
-api_key = secrets.get("LLM_API_KEY")
+# Baca API key dari environment variable, kalau tidak ada baca dari secret.toml
+api_key = os.getenv("LLM_API_KEY")
+if not api_key:
+    secrets = toml.load("ytta/secret.toml")
+    api_key = secrets.get("LLM_API_KEY")
 
 llm_fundamental = ChatGroq(
     api_key = api_key,
@@ -30,7 +32,7 @@ prompt_template = PromptTemplate(
         "Workouts:\n"
         "- workout1\n- workout2\n- workout3\n- workout4\n- workout5\n- workout6\n\n"
         "Criteria:\n"
-        "Age: {age}, Gender: {gender}, Weight: {weight} kg, Height: {height} ft, "
+        "Age: {age}, Gender: {gender}, Weight: {weight} kg, Height: {height} cm, "
         "Vegetarian: {veg_or_nonveg}, Disease: {disease}, Region: {region}, "
         "Allergics: {allergics}, Food Preference: {foodtype}.\n"
     )
