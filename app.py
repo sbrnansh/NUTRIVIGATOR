@@ -33,7 +33,7 @@ prompt_template = PromptTemplate(
         "Workouts:\n"
         "- workout1\n- workout2\n- workout3\n- workout4\n- workout5\n- workout6\n\n"
         "Criteria:\n"
-        "Age: {age}, Gender: {gender}, Weight: {weight} kg, Height: {height} ft, "
+        "Age: {age}, Gender: {gender}, Weight: {weight} kg, Height: {height} cm, "
         "Vegetarian: {veg_or_nonveg}, Disease: {disease}, Region: {region}, "
         "Allergics: {allergics}, Food Preference: {foodtype}.\n"
     )
