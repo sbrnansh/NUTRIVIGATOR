@@ -9,9 +9,11 @@ import re
 
 app = Flask(__name__)
 
-# Baca file secret.toml
-secrets = toml.load("ytta/secret.toml")
-api_key = secrets.get("LLM_API_KEY")
+# Baca API key dari environment variable, kalau tidak ada baca dari secret.toml
+api_key = os.getenv("LLM_API_KEY")
+if not api_key:
+    secrets = toml.load("ytta/secret.toml")
+    api_key = secrets.get("LLM_API_KEY")
 
 llm_fundamental = ChatGroq(
     api_key = api_key,
@@ -47,7 +49,7 @@ def index():
 def recommend():
     if request.method == "POST":
         age = request.form['age']
-        gender = request.form['gender'],
+        gender = request.form['gender']
         weight = request.form['weight']
         height = request.form['height']
         veg_or_nonveg = request.form['veg_or_nonveg']
