@@ -1,0 +1,4 @@
+nutri_env/
+ytta/secret.toml
+__pycache__/
+*.pyc
